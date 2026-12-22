@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS works(id TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT,image_key TEXT NOT NULL,created_at INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS idx_works_created_at ON works(created_at DESC);

@@ -1,0 +1,10 @@
+name = "tablosazi-erfan"
+compatibility_date = "2026-12-20"
+pages_build_output_dir = "."
+[[d1_databases]]
+binding = "DB"
+database_name = "tablosazi-erfan-db"
+database_id = "REPLACE-WITH-YOUR-REAL-D1-DATABASE-ID"
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "tablosazi-erfan-images"
