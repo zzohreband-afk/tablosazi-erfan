@@ -166,6 +166,44 @@ $('form').onsubmit = async e => {
       body: new FormData(e.target)
     });
 
+    const responseText = await r.text();
+
+    if (r.ok) {
+      $('msg').textContent = 'نمونه‌کار با موفقیت ثبت شد.';
+      e.target.reset();
+      await refresh();
+    } else {
+      $('msg').textContent =
+        'خطای سرور (' + r.status + '): ' + responseText;
+    }
+
+  } catch (error) {
+    $('msg').textContent =
+      'خطای ارتباط: ' + error.message;
+  }
+};
+  e.preventDefault();
+
+  const file = e.target.elements.image.files[0];
+
+  if (!file) {
+    $('msg').textContent = 'لطفاً تصویر انتخاب کنید.';
+    return;
+  }
+
+  if (file.size > 716800) {
+    $('msg').textContent = 'حجم تصویر نباید بیشتر از ۷۰۰ کیلوبایت باشد.';
+    return;
+  }
+
+  $('msg').textContent = 'در حال ثبت...';
+
+  try {
+    const r = await api('/api/works', {
+      method: 'POST',
+      body: new FormData(e.target)
+    });
+
     if (r.ok) {
       $('msg').textContent = 'نمونه‌کار ثبت شد.';
       e.target.reset();
