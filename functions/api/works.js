@@ -1,6 +1,91 @@
-function json(x,s=200){return new Response(JSON.stringify(x),{status:s,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}})}function auth(req,env){return !!env.ADMIN_PASSWORD&&req.headers.get('Authorization')==='Bearer '+env.ADMIN_PASSWORD}
-export async function onRequest({request,env,params}){if(!env.DB||!env.IMAGES)return json({error:'D1/R2 not configured'},503);const id=params?.id;
-if(request.method==='GET'&&!id){const {results=[]}=await env.DB.prepare('SELECT id,title,description,created_at FROM works ORDER BY created_at DESC').all();return json(results)}
-if(!auth(request,env))return json({error:'Unauthorized'},401);
-if(request.method==='POST'&&!id){const f=await request.formData(),title=String(f.get('title')||'').trim(),description=String(f.get('description')||'').trim(),file=f.get('image');if(!title||!file||typeof file.arrayBuffer!=='function')return json({error:'Title and image required'},400);if(file.size>5242880||!['image/jpeg','image/png','image/webp'].includes(file.type))return json({error:'Invalid image'},400);const id=crypto.randomUUID(),ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg',key=id+'.'+ext;await env.IMAGES.put(key,file.stream(),{httpMetadata:{contentType:file.type}});try{await env.DB.prepare('INSERT INTO works(id,title,description,image_key,created_at) VALUES(?,?,?,?,?)').bind(id,title,description,key,Date.now()).run()}catch(e){await env.IMAGES.delete(key);throw e}return json({ok:true,id},201)}
-if(request.method==='DELETE'&&id){const row=await env.DB.prepare('SELECT image_key FROM works WHERE id=?').bind(id).first();if(!row)return json({error:'Not found'},404);await env.DB.prepare('DELETE FROM works WHERE id=?').bind(id).run();await env.IMAGES.delete(row.image_key);return json({ok:true})}return json({error:'Method not allowed'},405)}
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store"
+    }
+  });
+}
+
+function auth(request, env) {
+  return !!env.ADMIN_PASSWORD &&
+    request.headers.get("Authorization") === "Bearer " + env.ADMIN_PASSWORD;
+}
+
+export async function onRequest({ request, env, params }) {
+  if (!env.DB) {
+    return json({ error: "D1 database not configured" }, 503);
+  }
+
+  const id = params?.id;
+
+  if (request.method === "GET" && !id) {
+    const { results = [] } = await env.DB
+      .prepare("SELECT id, title, description, created_at FROM works ORDER BY created_at DESC")
+      .all();
+
+    return json(results);
+  }
+
+  if (!auth(request, env)) {
+    return json({ error: "Unauthorized" }, 401);
+  }
+
+  if (request.method === "POST" && !id) {
+    const form = await request.formData();
+
+    const title = String(form.get("title") || "").trim();
+    const description = String(form.get("description") || "").trim();
+    const file = form.get("image");
+
+    if (!title || !file || typeof file.arrayBuffer !== "function") {
+      return json({ error: "Title and image required" }, 400);
+    }
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (file.size > 716800 || !allowedTypes.includes(file.type)) {
+      return json({ error: "Image must be JPG, PNG or WebP and smaller than 700 KB" }, 400);
+    }
+
+    const imageData = await file.arrayBuffer();
+    const imageId = crypto.randomUUID();
+
+    await env.DB.prepare(
+      `INSERT INTO works
+       (id, title, description, image_key, created_at, image_data, image_type)
+       VALUES (?, ?, ?, '', ?, ?, ?)`
+    ).bind(
+      imageId,
+      title,
+      description,
+      Date.now(),
+      imageData,
+      file.type
+    ).run();
+
+    return json({ ok: true, id: imageId }, 201);
+  }
+
+  if (request.method === "DELETE" && id) {
+    const row = await env.DB
+      .prepare("SELECT id FROM works WHERE id = ?")
+      .bind(id)
+      .first();
+
+    if (!row) {
+      return json({ error: "Not found" }, 404);
+    }
+
+    await env.DB
+      .prepare("DELETE FROM works WHERE id = ?")
+      .bind(id)
+      .run();
+
+    return json({ ok: true });
+  }
+
+  return json({ error: "Method not allowed" }, 405);
+}
