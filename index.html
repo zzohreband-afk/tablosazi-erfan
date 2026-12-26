@@ -7,7 +7,28 @@
 <meta name="description" content="تابلوسازی عرفان محمدی؛ طراحی، ساخت و نصب تابلوهای تبلیغاتی و سازمانی.">
 <title>تابلوسازی عرفان محمدی</title>
 <link rel="stylesheet" href="/style.css">
+<style>
+.hero-sign {
+  height: 320px;
+  background-image: url("/hero-billboard.png");
+  background-size: cover;
+  background-position: center;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px #080f1c88;
+}
 
+.hero-sign > div,
+.hero-sign > small {
+  display: none;
+}
+
+@media(max-width:780px) {
+  .hero-sign {
+    height: 250px;
+  }
+}
+</style>
 <style>
 .history-section {
   background: #f5f7fa;
@@ -117,10 +138,8 @@
 <a class="btn" href="tel:09123964977">تماس و دریافت مشاوره</a>
 <a class="btn ghost" href="#works">مشاهده نمونه‌کارها</a>
 </div>
-<div class="hero-sign">
-<div>YOUR <b>BRAND</b></div>
-<small>تابلوهای تبلیغاتی و سازمانی</small>
-</div>
+<div class="hero-sign" role="img"
+aria-label="بیلبورد تابلوسازی عرفان محمدی"></div>
 </div>
 </section>
 
