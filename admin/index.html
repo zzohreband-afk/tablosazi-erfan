@@ -1,6 +1,183 @@
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مدیریت نمونه‌کارها</title><link rel="stylesheet" href="/style.css"><style>body{background:#f2f4f7}.panel{max-width:760px;margin:40px auto;background:white;padding:25px;border-radius:10px}.field{margin:14px 0}.field label{display:block}.field input,.field textarea{width:100%;padding:10px;border:1px solid #ccd3dd;border-radius:5px;font:inherit}.field textarea{min-height:80px}button{background:#101d35;color:white;border:0;padding:10px 18px;border-radius:5px;font:inherit;cursor:pointer}.del{background:#a33}.hidden{display:none}.item{padding:12px;border:1px solid #ddd;margin:9px 0;display:flex;justify-content:space-between;gap:10px}.msg{font-size:13px}</style></head><body><main class="panel"><a href="/">بازگشت به سایت</a><h1>پنل مدیریت نمونه‌کارها</h1><div id="login"><p>رمز مدیریت را وارد کنید.</p><input id="pw" type="password" placeholder="رمز مدیریت"><button id="loginBtn">ورود</button><p id="loginMsg" class="msg"></p></div><div id="manager" class="hidden"><h2>افزودن نمونه‌کار</h2><form id="form"><div class="field"><label>عنوان پروژه</label><input name="title" required maxlength="120"></div><div class="field"><label>توضیحات</label><textarea name="description" maxlength="500"></textarea></div><div class="field"><label>تصویر (JPG/PNG/WebP، حداکثر ۵ مگابایت)</label><input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></div><button>ثبت نمونه‌کار</button></form><p id="msg" class="msg"></p><h2>نمونه‌کارهای ثبت‌شده</h2><div id="list"></div></div></main><script>
-let token='';const $=x=>document.getElementById(x);function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}async function api(url,opt={}){opt.headers={...(opt.headers||{}),Authorization:'Bearer '+token};return fetch(url,opt)}
-$('loginBtn').onclick=async()=>{token=$('pw').value;const r=await api('/api/works');if(!r.ok){$('loginMsg').textContent='رمز نادرست است یا تنظیمات Cloudflare کامل نیست.';return}$('login').classList.add('hidden');$('manager').classList.remove('hidden');refresh()};
-async function refresh(){const r=await api('/api/works');if(!r.ok)return;const a=await r.json();$('list').innerHTML=a.map(x=>`<div class="item"><span><b>${esc(x.title)}</b><br>${esc(x.description||'')}</span><button class="del" data-id="${esc(x.id)}">حذف</button></div>`).join('')||'هنوز نمونه‌کاری ثبت نشده است.';document.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{if(confirm('حذف شود؟')){const r=await api('/api/works/'+b.dataset.id,{method:'DELETE'});if(r.ok)refresh()}})}
-$('form').onsubmit=async e=>{e.preventDefault();$('msg').textContent='در حال ثبت...';const r=await api('/api/works',{method:'POST',body:new FormData(e.target)});$('msg').textContent=r.ok?'نمونه‌کار ثبت شد.':'خطا در ثبت؛ تنظیمات Cloudflare را بررسی کنید.';if(r.ok){e.target.reset();refresh()}};
-</script></body></html>
+
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مدیریت نمونه‌کارها</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+body{background:#f2f4f7}
+.panel{max-width:760px;margin:40px auto;background:white;padding:25px;border-radius:10px}
+.field{margin:14px 0}
+.field label{display:block}
+.field input,.field textarea{width:100%;padding:10px;border:1px solid #ccd3dd;border-radius:5px;font:inherit}
+.field textarea{min-height:80px}
+button{background:#101d35;color:white;border:0;padding:10px 18px;border-radius:5px;font:inherit;cursor:pointer}
+.del{background:#a33}
+.hidden{display:none}
+.item{padding:12px;border:1px solid #ddd;margin:9px 0;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.item-info{display:flex;align-items:center;gap:12px}
+.thumb{width:75px;height:65px;object-fit:cover;border-radius:5px}
+.msg{font-size:13px}
+</style>
+</head>
+<body>
+<main class="panel">
+<a href="/">بازگشت به سایت</a>
+<h1>پنل مدیریت نمونه‌کارها</h1>
+
+<div id="login">
+<p>رمز مدیریت را وارد کنید.</p>
+<input id="pw" type="password" placeholder="رمز مدیریت">
+<button id="loginBtn">ورود</button>
+<p id="loginMsg" class="msg"></p>
+</div>
+
+<div id="manager" class="hidden">
+<h2>افزودن نمونه‌کار</h2>
+
+<form id="form">
+<div class="field">
+<label>عنوان پروژه</label>
+<input name="title" required maxlength="120">
+</div>
+
+<div class="field">
+<label>توضیحات</label>
+<textarea name="description" maxlength="500"></textarea>
+</div>
+
+<div class="field">
+<label>تصویر (JPG/PNG/WebP، حداکثر ۷۰۰ کیلوبایت)</label>
+<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
+</div>
+
+<button>ثبت نمونه‌کار</button>
+</form>
+
+<p id="msg" class="msg"></p>
+
+<h2>نمونه‌کارهای ثبت‌شده</h2>
+<div id="list"></div>
+</div>
+</main>
+
+<script>
+let token = '';
+
+const $ = x => document.getElementById(x);
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  }[c]));
+}
+
+async function api(url, opt = {}) {
+  opt.headers = {
+    ...(opt.headers || {}),
+    Authorization: 'Bearer ' + token
+  };
+  return fetch(url, opt);
+}
+
+$('loginBtn').onclick = async () => {
+  token = $('pw').value;
+  const r = await api('/api/works');
+
+  if (!r.ok) {
+    $('loginMsg').textContent =
+      'رمز نادرست است یا تنظیمات Cloudflare کامل نیست.';
+    return;
+  }
+
+  $('login').classList.add('hidden');
+  $('manager').classList.remove('hidden');
+  refresh();
+};
+
+async function refresh() {
+  const r = await api('/api/works');
+
+  if (!r.ok) {
+    $('list').textContent = 'خطا در دریافت نمونه‌کارها';
+    return;
+  }
+
+  const a = await r.json();
+
+  $('list').innerHTML = a.map(x => `
+    <div class="item">
+      <div class="item-info">
+        <img class="thumb"
+          src="/api/image/${encodeURIComponent(x.id)}"
+          alt="${esc(x.title)}">
+        <span>
+          <b>${esc(x.title)}</b><br>
+          ${esc(x.description || '')}
+        </span>
+      </div>
+      <button class="del" data-id="${esc(x.id)}">حذف</button>
+    </div>
+  `).join('') || 'هنوز نمونه‌کاری ثبت نشده است.';
+
+  document.querySelectorAll('[data-id]').forEach(b => {
+    b.onclick = async () => {
+      if (confirm('حذف شود؟')) {
+        const r = await api('/api/works/' + b.dataset.id, {
+          method: 'DELETE'
+        });
+
+        if (r.ok) {
+          refresh();
+        } else {
+          alert('خطا در حذف نمونه‌کار');
+        }
+      }
+    };
+  });
+}
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+
+  const file = e.target.elements.image.files[0];
+
+  if (!file) {
+    $('msg').textContent = 'لطفاً تصویر انتخاب کنید.';
+    return;
+  }
+
+  if (file.size > 716800) {
+    $('msg').textContent = 'حجم تصویر نباید بیشتر از ۷۰۰ کیلوبایت باشد.';
+    return;
+  }
+
+  $('msg').textContent = 'در حال ثبت...';
+
+  try {
+    const r = await api('/api/works', {
+      method: 'POST',
+      body: new FormData(e.target)
+    });
+
+    if (r.ok) {
+      $('msg').textContent = 'نمونه‌کار ثبت شد.';
+      e.target.reset();
+      refresh();
+    } else {
+      const error = await r.json();
+      $('msg').textContent = error.error || 'خطا در ثبت نمونه‌کار';
+    }
+  } catch (error) {
+    $('msg').textContent = 'ارتباط با سرور برقرار نشد.';
+  }
+};
+</script>
+</body>
+</html>
