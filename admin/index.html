@@ -6,24 +6,28 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مدیریت نمونه‌کارها</title>
 <link rel="stylesheet" href="/style.css">
+
 <style>
 body{background:#f2f4f7}
 .panel{max-width:760px;margin:40px auto;background:white;padding:25px;border-radius:10px}
 .field{margin:14px 0}
 .field label{display:block}
-.field input,.field textarea{width:100%;padding:10px;border:1px solid #ccd3dd;border-radius:5px;font:inherit}
+.field input,.field textarea{width:100%;padding:10px;border:1px solid #ccd3dd;border-radius:5px;font:inherit;box-sizing:border-box}
 .field textarea{min-height:80px}
 button{background:#101d35;color:white;border:0;padding:10px 18px;border-radius:5px;font:inherit;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
 .del{background:#a33}
 .hidden{display:none}
 .item{padding:12px;border:1px solid #ddd;margin:9px 0;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .item-info{display:flex;align-items:center;gap:12px}
 .thumb{width:75px;height:65px;object-fit:cover;border-radius:5px}
-.msg{font-size:13px}
+.msg{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
+
 <body>
 <main class="panel">
+
 <a href="/">بازگشت به سایت</a>
 <h1>پنل مدیریت نمونه‌کارها</h1>
 
@@ -35,36 +39,45 @@ button{background:#101d35;color:white;border:0;padding:10px 18px;border-radius:5
 </div>
 
 <div id="manager" class="hidden">
+
 <h2>افزودن نمونه‌کار</h2>
 
 <form id="form">
+
 <div class="field">
 <label>عنوان پروژه</label>
 <input name="title" required maxlength="120">
 </div>
+
 <div class="field">
 <label>توضیحات</label>
 <textarea name="description" maxlength="500"></textarea>
 </div>
+
 <div class="field">
 <label>تصویر (JPG/PNG/WebP، حداکثر ۷۰۰ کیلوبایت)</label>
-<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
+<input name="image" type="file"
+accept="image/jpeg,image/png,image/webp" required>
 </div>
-<button type="submit">ثبت نمونه‌کار</button>
+
+<button id="submitBtn" type="submit">ثبت نمونه‌کار</button>
 </form>
 
 <p id="msg" class="msg"></p>
+
 <h2>نمونه‌کارهای ثبت‌شده</h2>
 <div id="list"></div>
+
 </div>
 </main>
 
 <script>
 let token = '';
-const $ = x => document.getElementById(x);
 
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c => ({
+const $ = id => document.getElementById(id);
+
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({
     '&':'&amp;',
     '<':'&lt;',
     '>':'&gt;',
@@ -73,87 +86,142 @@ function esc(s) {
   }[c]));
 }
 
-async function api(url, opt = {}) {
-  opt.headers = {
-    ...(opt.headers || {}),
-    Authorization: 'Bearer ' + token
-  };
-  return fetch(url, opt);
+async function api(url, options = {}) {
+  const headers = new Headers(options.headers || {});
+
+  headers.set('Authorization', 'Bearer ' + token);
+
+  return fetch(url, {
+    ...options,
+    headers,
+    credentials: 'same-origin',
+    cache: 'no-store'
+  });
 }
 
-$('loginBtn').onclick = async () => {
-  token = $('pw').value.trim();
-  $('loginMsg').textContent = 'در حال بررسی...';
+async function responseMessage(response) {
+  const body = await response.text();
 
   try {
-    const r = await api('/api/works');
+    const data = JSON.parse(body);
+    return data.error || body || 'پاسخی از سرور دریافت نشد.';
+  } catch {
+    return body || 'پاسخ سرور قابل خواندن نیست.';
+  }
+}
 
-    if (!r.ok) {
-      $('loginMsg').textContent = 'خطای سرور: ' + r.status;
+// ورود و بررسی واقعی رمز در سرور
+$('loginBtn').onclick = async () => {
+  token = $('pw').value.trim();
+
+  if (!token) {
+    $('loginMsg').textContent = 'رمز مدیریت را وارد کنید.';
+    return;
+  }
+
+  $('loginBtn').disabled = true;
+  $('loginMsg').textContent = 'در حال بررسی رمز...';
+
+  try {
+    const response = await api('/api/works');
+
+    if (!response.ok) {
+      const message = await responseMessage(response);
+      $('loginMsg').textContent =
+        'ورود ناموفق (' + response.status + '): ' + message;
+      token = '';
       return;
     }
 
     $('login').classList.add('hidden');
     $('manager').classList.remove('hidden');
-    await refresh();
+
+    const works = await response.json();
+    renderWorks(works);
+
   } catch (error) {
-    $('loginMsg').textContent = 'خطای ارتباط: ' + error.message;
+    $('loginMsg').textContent =
+      'خطای ارتباط: ' + error.message;
+    token = '';
+  } finally {
+    $('loginBtn').disabled = false;
   }
 };
 
+// نمایش نمونه‌کارها
+function renderWorks(items) {
+  $('list').innerHTML = items.map(item => `
+    <div class="item">
+      <div class="item-info">
+        <img class="thumb"
+          src="/api/image/${encodeURIComponent(item.id)}"
+          alt="${esc(item.title)}">
+        <span>
+          <b>${esc(item.title)}</b><br>
+          ${esc(item.description || '')}
+        </span>
+      </div>
+      <button type="button" class="del"
+        data-id="${esc(item.id)}">حذف</button>
+    </div>
+  `).join('') || 'هنوز نمونه‌کاری ثبت نشده است.';
+
+  document.querySelectorAll('.del[data-id]').forEach(button => {
+    button.onclick = async () => {
+      if (!confirm('این نمونه‌کار حذف شود؟')) return;
+
+      button.disabled = true;
+
+      try {
+        const response = await api(
+          '/api/works?id=' + encodeURIComponent(button.dataset.id),
+          { method: 'DELETE' }
+        );
+
+        if (!response.ok) {
+          $('list').textContent =
+            'خطا در حذف (' + response.status + '): ' +
+            await responseMessage(response);
+          return;
+        }
+
+        await refresh();
+
+      } catch (error) {
+        $('list').textContent =
+          'خطای ارتباط هنگام حذف: ' + error.message;
+      } finally {
+        button.disabled = false;
+      }
+    };
+  });
+}
+
 async function refresh() {
   try {
-    const r = await api('/api/works');
+    const response = await api('/api/works');
 
-    if (!r.ok) {
-      $('list').textContent = 'خطا در دریافت نمونه‌کارها: ' + r.status;
+    if (!response.ok) {
+      $('list').textContent =
+        'خطا در دریافت نمونه‌کارها (' + response.status + '): ' +
+        await responseMessage(response);
       return;
     }
 
-    const a = await r.json();
+    renderWorks(await response.json());
 
-    $('list').innerHTML = a.map(x => `
-      <div class="item">
-        <div class="item-info">
-          <img class="thumb"
-            src="/api/image/${encodeURIComponent(x.id)}"
-            alt="${esc(x.title)}">
-          <span>
-            <b>${esc(x.title)}</b><br>
-            ${esc(x.description || '')}
-          </span>
-        </div>
-        <button type="button" class="del" data-id="${esc(x.id)}">حذف</button>
-      </div>
-    `).join('') || 'هنوز نمونه‌کاری ثبت نشده است.';
-
-    document.querySelectorAll('[data-id]').forEach(b => {
-      b.onclick = async () => {
-        if (!confirm('حذف شود؟')) return;
-
-        try {
-          const r = await api('/api/works/' + b.dataset.id, {
-            method: 'DELETE'
-          });
-
-          if (r.ok) await refresh();
-          else alert('خطا در حذف: ' + r.status);
-        } catch (error) {
-          alert('خطای ارتباط: ' + error.message);
-        }
-      };
-    });
   } catch (error) {
-    $('list').textContent = 'خطای ارتباط: ' + error.message;
+    $('list').textContent =
+      'خطای ارتباط: ' + error.message;
   }
 }
 
-$('form').onsubmit = async e => {
-  e.preventDefault();
+// ثبت تصویر
+$('form').onsubmit = async event => {
+  event.preventDefault();
 
-  console.log('UPLOAD SUBMIT STARTED');
-
-  const file = e.target.elements.image.files[0];
+  const form = event.target;
+  const file = form.elements.image.files[0];
 
   if (!file) {
     $('msg').textContent = 'لطفاً تصویر انتخاب کنید.';
@@ -161,37 +229,49 @@ $('form').onsubmit = async e => {
   }
 
   if (file.size > 716800) {
-    $('msg').textContent = 'حجم تصویر نباید بیشتر از ۷۰۰ کیلوبایت باشد.';
+    $('msg').textContent =
+      'حجم تصویر نباید بیشتر از ۷۰۰ کیلوبایت باشد.';
     return;
   }
 
-  $('msg').textContent = 'در حال ثبت...';
+  if (file.size === 0) {
+    $('msg').textContent = 'فایل تصویر خالی است.';
+    return;
+  }
+
+  $('submitBtn').disabled = true;
+  $('msg').textContent = 'در حال ارسال تصویر...';
 
   try {
-    console.log('SENDING POST /api/works');
-
-    const r = await api('/api/works', {
+    const response = await api('/api/works', {
       method: 'POST',
-      body: new FormData(e.target)
+      body: new FormData(form)
     });
 
-    console.log('SERVER RESPONSE:', r.status);
+    const message = await responseMessage(response);
 
-    const responseText = await r.text();
-    console.log('SERVER BODY:', responseText);
-
-    if (r.ok) {
-      $('msg').textContent = 'نمونه‌کار با موفقیت ثبت شد.';
-      e.target.reset();
-      await refresh();
-    } else {
-      $('msg').textContent = 'خطای سرور (' + r.status + '): ' + responseText;
+    if (!response.ok) {
+      $('msg').textContent =
+        'خطای سرور (' + response.status + '): ' + message;
+      return;
     }
+
+    $('msg').textContent = 'نمونه‌کار با موفقیت ثبت شد.';
+    form.reset();
+
+    await refresh();
+
   } catch (error) {
     console.error('UPLOAD ERROR:', error);
-    $('msg').textContent = 'خطای ارتباط: ' + error.message;
+
+    $('msg').textContent =
+      'ارتباط با سرور برقرار نشد: ' + error.message +
+      '\nلطفاً وضعیت اتصال و درخواست را بررسی کنیم.';
+  } finally {
+    $('submitBtn').disabled = false;
   }
 };
 </script>
+
 </body>
 </html>
