@@ -104,6 +104,7 @@ $('loginBtn').onclick = async () => {
 async function refresh() {
   try {
     const r = await api('/api/works');
+
     if (!r.ok) {
       $('list').textContent = 'خطا در دریافت نمونه‌کارها: ' + r.status;
       return;
@@ -150,6 +151,8 @@ async function refresh() {
 $('form').onsubmit = async e => {
   e.preventDefault();
 
+  console.log('UPLOAD SUBMIT STARTED');
+
   const file = e.target.elements.image.files[0];
 
   if (!file) {
@@ -165,12 +168,17 @@ $('form').onsubmit = async e => {
   $('msg').textContent = 'در حال ثبت...';
 
   try {
+    console.log('SENDING POST /api/works');
+
     const r = await api('/api/works', {
       method: 'POST',
       body: new FormData(e.target)
     });
 
+    console.log('SERVER RESPONSE:', r.status);
+
     const responseText = await r.text();
+    console.log('SERVER BODY:', responseText);
 
     if (r.ok) {
       $('msg').textContent = 'نمونه‌کار با موفقیت ثبت شد.';
@@ -180,6 +188,7 @@ $('form').onsubmit = async e => {
       $('msg').textContent = 'خطای سرور (' + r.status + '): ' + responseText;
     }
   } catch (error) {
+    console.error('UPLOAD ERROR:', error);
     $('msg').textContent = 'خطای ارتباط: ' + error.message;
   }
 };
