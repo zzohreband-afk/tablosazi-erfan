@@ -21,7 +21,12 @@ export async function onRequest({ request, env, params }) {
   }
 
   const id = params?.id;
-
+if (request.method === "POST" && !id) {
+  return json({
+    diagnostic: true,
+    message: "POST handler reached successfully"
+  }, 418);
+}
   if (request.method === "GET" && !id) {
     try {
       const { results = [] } = await env.DB
