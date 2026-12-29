@@ -12,16 +12,23 @@ function showFeaturedWorks(){
   grid.innerHTML=`
     <article class="work-card">
       <img src="https://raw.githubusercontent.com/zzohreband-afk/tablosazi-erfan/main/billboard.jpg"
-           alt="اجرای پروژه بیلبورد تبلیغاتی برای یک ارگان دولتی">
+           alt="بیلبورد تبلیغاتی">
       <b>اجرای بیلبورد تبلیغاتی</b>
       <p>اجرای پروژه بیلبورد تبلیغاتی برای یک ارگان دولتی.</p>
     </article>
 
     <article class="work-card">
       <img src="https://raw.githubusercontent.com/zzohreband-afk/tablosazi-erfan/main/sign.jpg"
-           alt="اجرای تابلو تبلیغاتی">
+           alt="تابلو تبلیغاتی">
       <b>اجرای تابلو تبلیغاتی</b>
       <p>اجرای پروژه تابلو تبلیغاتی.</p>
+    </article>
+
+    <article class="work-card">
+      <img src="https://raw.githubusercontent.com/zzohreband-afk/tablosazi-erfan/main/billboard-babaei.jpg"
+           alt="بیلبورد بزرگراه شهید بابایی">
+      <b>اجرای بیلبورد در بزرگراه بابایی</b>
+      <p>اجرای پروژه بیلبورد تبلیغاتی در بزرگراه شهید بابایی، مربوط به یک ارگان دولتی.</p>
     </article>
   `;
 }
