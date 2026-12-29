@@ -5,17 +5,23 @@ function esc(s){
   }[c]));
 }
 
-function showFeaturedBillboard(){
+function showFeaturedWorks(){
   const grid=document.querySelector('#works-grid');
   if(!grid)return;
 
   grid.innerHTML=`
     <article class="work-card">
-      <img
-        src="https://raw.githubusercontent.com/zzohreband-afk/tablosazi-erfan/main/billboard.jpg"
-        alt="اجرای پروژه بیلبورد تبلیغاتی برای یک ارگان دولتی">
+      <img src="https://raw.githubusercontent.com/zzohreband-afk/tablosazi-erfan/main/billboard.jpg"
+           alt="اجرای پروژه بیلبورد تبلیغاتی برای یک ارگان دولتی">
       <b>اجرای بیلبورد تبلیغاتی</b>
       <p>اجرای پروژه بیلبورد تبلیغاتی برای یک ارگان دولتی.</p>
+    </article>
+
+    <article class="work-card">
+      <img src="https://raw.githubusercontent.com/zzohreband-afk/tablosazi-erfan/main/sign.jpg"
+           alt="اجرای تابلو تبلیغاتی">
+      <b>اجرای تابلو تبلیغاتی</b>
+      <p>اجرای پروژه تابلو تبلیغاتی.</p>
     </article>
   `;
 }
@@ -24,14 +30,14 @@ async function loadWorks(){
   try{
     const r=await fetch('/api/works');
     if(!r.ok){
-      showFeaturedBillboard();
+      showFeaturedWorks();
       return;
     }
 
     const a=await r.json();
 
     if(!Array.isArray(a)||!a.length){
-      showFeaturedBillboard();
+      showFeaturedWorks();
       return;
     }
 
@@ -43,7 +49,7 @@ async function loadWorks(){
       </article>
     `).join('');
   }catch(e){
-    showFeaturedBillboard();
+    showFeaturedWorks();
   }
 }
 
