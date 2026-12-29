@@ -20,7 +20,7 @@ function showFeaturedWorks(){
     <article class="work-card">
       <img src="https://raw.githubusercontent.com/zzohreband-afk/tablosazi-erfan/main/sign.jpg"
            alt="تابلو تبلیغاتی">
-      <b>اجرای تابلو تبلیغاتی</b>
+      <b>تابلو سردر فست‌فودی</b>
       <p>اجرای پروژه تابلو تبلیغاتی.</p>
     </article>
 
